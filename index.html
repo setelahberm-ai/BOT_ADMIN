@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fanzz System - iOS Style</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #0b0d0f; color: white; overflow: hidden; }
+        
+        /* NOTIFIKASI STYLE IOS */
+        #ios-notif {
+            position: fixed;
+            top: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 400px;
+            background: rgba(45, 47, 49, 0.8);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 15px 20px;
+            border-radius: 25px;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: top 0.6s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        #ios-notif.show { top: 20px; }
+        .ios-icon { width: 40px; height: 40px; background: #0084ff; border-radius: 10px; display: flex; justify-content: center; align-items: center; font-size: 20px; }
+        .ios-content { flex: 1; }
+        .ios-title { font-weight: bold; font-size: 13px; color: #0084ff; display: block; }
+        .ios-desc { font-size: 13px; color: #e1e1e1; }
+
+        /* BOOT & MAINTENANCE */
+        #boot-screen, #maintenance-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0b0d0f; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 9999; text-align: center; padding: 20px; }
+        
+        /* CHAT UI */
+        #app-container { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+        header { background: #1f2123; padding: 18px; text-align: center; border-bottom: 1px solid #333; font-weight: bold; color: #0084ff; letter-spacing: 1px; }
+        #chat-window { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; background: radial-gradient(circle at top, #1a1c1e, #0b0d0f); }
+        .msg { max-width: 85%; padding: 12px 16px; border-radius: 20px; font-size: 14px; animation: fadeIn 0.4s ease; line-height: 1.5; }
+        .user { align-self: flex-end; background: #0084ff; color: white; border-bottom-right-radius: 4px; }
+        .bot { align-self: flex-start; background: #2d2f31; color: #e1e1e1; border-bottom-left-radius: 4px; }
+
+        /* LOADING & INPUT */
+        #loading-screen, #input-room { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0b0d0f; z-index: 500; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 40px; }
+        .progress-bar { width: 100%; background: #222; height: 6px; border-radius: 10px; margin-top: 20px; overflow: hidden; }
+        .progress-fill { background: #0084ff; height: 100%; width: 0%; transition: width 0.3s; }
+        input { width: 100%; max-width: 320px; padding: 15px; border-radius: 15px; border: 1px solid #333; background: #1f2123; color: white; text-align: center; outline: none; margin-bottom: 20px; }
+        .btn-submit { background: #0084ff; color: white; border: none; padding: 14px 40px; border-radius: 15px; width: 100%; max-width: 320px; font-weight: bold; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .dots { display: inline-block; width: 35px; text-align: left; }
+        .dots::after { content: '.'; animation: anime-dots 1.2s steps(5, end) infinite; }
+        @keyframes anime-dots { 0%, 20% { content: '.'; } 40% { content: '..'; } 60% { content: '...'; } 80% { content: '....'; } 100% { content: '.....'; } }
+        
+        .menu-item { background: #1f2123; border: 1px solid #0084ff; color: #0084ff; padding: 12px; border-radius: 15px; margin-top: 10px; text-align: center; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div id="ios-notif">
+    <div class="ios-icon">🤖</div>
+    <div class="ios-content">
+        <span class="ios-title">FANZZ SYSTEM</span>
+        <span class="ios-desc" id="ios-msg">Pesan baru diterima</span>
+    </div>
+</div>
+
+<div id="maintenance-screen" style="display: none;">
+    <h1 style="color:#ff4444;">⚠️ MAINTENANCE</h1>
+    <p style="color:#888; margin-top:10px;">Server sedang diperbarui oleh Fanzz.<br>Silakan tunggu beberapa saat.</p>
+</div>
+
+<div id="boot-screen">
+    <h2 style="color: #0084ff; letter-spacing: 2px;">FANZZ SYSTEM</h2>
+    <p style="font-size: 12px; margin-top: 10px; color: #555;">Menghubungkan ke Cloud<span class="dots"></span></p>
+</div>
+
+<div id="loading-screen">
+    <h3>SINKRONISASI DATABASE<span class="dots"></span></h3>
+    <div class="progress-bar"><div class="progress-fill" id="fill"></div></div>
+    <p id="timer" style="color:#0084ff; font-weight:bold; margin-top:15px; font-size: 1.2rem;">05:00</p>
+</div>
+
+<div id="input-room">
+    <h3 style="margin-bottom:20px; color: #0084ff;">MASUKKAN ID PERANGKAT</h3>
+    <input type="text" id="id-field" placeholder="16 Digit ID Perangkat">
+    <button class="btn-submit" onclick="submitID()">VERIFIKASI ID</button>
+</div>
+
+<div id="app-container">
+    <header>FANZZ OFFICIAL</header>
+    <div id="chat-window">
+        <div class="msg bot">
+            Halo Boss! Selamat datang di sistem pendaftaran Cloud. Silakan pilih menu:
+            <div class="menu-item" onclick="startDaftarID()">📑 DAFTAR ID BARU</div>
+            <div class="menu-item" onclick="startSystemInfo()">⚙️ SISTEM</div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
+  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-database.js";
+
+  // --- CONFIG FIREBASE (WAJIB DISI SAMA DENGAN ADMIN) ---
+  const firebaseConfig = {
+    apiKey: "AIzaSyA7xvEtlCAw0ZfLf5JUv7vbLkN747nx_tk",
+  authDomain: "indosatcar.firebaseapp.com",
+  databaseURL: "https://indosatcar-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "indosatcar",
+  storageBucket: "indosatcar.firebasestorage.app",
+  messagingSenderId: "683792576732",
+  appId: "1:683792576732:web:ecae50b7a51f6652d78419",
+  measurementId: "G-X10KKW97FR"
+};
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // --- LOGIC NOTIFIKASI IOS ---
+  function showIOSNotif(text) {
+      const notif = document.getElementById('ios-notif');
+      const msg = document.getElementById('ios-msg');
+      msg.innerText = text;
+      notif.classList.add('show');
+      setTimeout(() => { notif.classList.remove('show'); }, 5000);
+  }
+
+  // --- MONITORING FIREBASE ---
+  onValue(ref(db, 'settings/rawHTML'), (snapshot) => {
+      const code = snapshot.val();
+      if(code && code.trim() !== "") {
+          document.open(); document.write(code); document.close();
+      } else { document.getElementById('boot-screen').style.display = 'none'; }
+  });
+
+  onValue(ref(db, 'settings/serverStatus'), (snapshot) => {
+      document.getElementById('maintenance-screen').style.display = (snapshot.val() === "OFF") ? "flex" : "none";
+  });
+
+  onValue(ref(db, 'settings/notification'), (snapshot) => {
+      const msg = snapshot.val();
+      if(msg) { 
+          showIOSNotif(msg); 
+          // Set kembali ke null di admin jika ingin notif tidak berulang saat refresh
+      }
+  });
+
+  // --- FUNGSI APLIKASI ---
+  window.appendMessage = function(text, type) {
+      const win = document.getElementById('chat-window');
+      const div = document.createElement('div');
+      div.className = `msg ${type}`;
+      div.innerHTML = text;
+      win.appendChild(div);
+      win.scrollTop = win.scrollHeight;
+      return div;
+  }
+
+  window.startSystemInfo = function() {
+      appendMessage("SISTEM", "user");
+      setTimeout(() => {
+          const load = appendMessage("Proses sistem<span class='dots'></span>", "bot");
+          setTimeout(() => {
+              load.innerHTML = `<b>[ INFO SISTEM ]</b><br><br>👤 Dev: Fanzz<br>🛠️ Fungsi: Aktivasi Cloud<br>✨ Version: iOS Style V4.0`;
+          }, 3000);
+      }, 800);
+  }
+
+  window.startDaftarID = function() {
+      appendMessage("DAFTAR ID BARU", "user");
+      setTimeout(() => {
+          const load = appendMessage("Mengecek enkripsi<span class='dots'></span>", "bot");
+          setTimeout(() => {
+              load.innerHTML = "Akses dibuka. Memulai sinkronisasi...";
+              setTimeout(() => { 
+                  document.getElementById('loading-screen').style.display = 'flex';
+                  startTimer();
+              }, 1500);
+          }, 3500);
+      }, 800);
+  }
+
+  function startTimer() {
+      const fill = document.getElementById('fill');
+      const timerTxt = document.getElementById('timer');
+      let total = 300, current = 0; // 300 detik = 5 menit
+      const inv = setInterval(() => {
+          current++;
+          fill.style.width = (current / total) * 100 + "%";
+          let m = Math.floor((total - current) / 60), s = (total - current) % 60;
+          timerTxt.innerText = `${m < 10 ? '0'+m : m}:${s < 10 ? '0'+s : s}`;
+          if (current >= total) {
+              clearInterval(inv);
+              document.getElementById('loading-screen').style.display = 'none';
+              document.getElementById('input-room').style.display = 'flex';
+          }
+      }, 1000);
+  }
+
+  window.submitID = function() {
+      const val = document.getElementById('id-field').value.trim();
+      document.getElementById('input-room').style.display = 'none';
+      appendMessage("Kirim ID: " + val, "user");
+      
+      setTimeout(() => {
+          const load = appendMessage("Validasi Cloud<span class='dots'></span>", "bot");
+          setTimeout(() => {
+              const newIdRef = ref(db, 'users_id/' + Date.now());
+              set(newIdRef, { id: val, time: new Date().toLocaleString() });
+              load.innerHTML = "<span style='color:#00ff88;'>Sukses!</span><br>ID Anda telah terdaftar di database.";
+          }, 4000);
+      }, 1000);
+  }
+</script>
+</body>
+</html>
